@@ -1,0 +1,13 @@
+{
+  "device": "pc",
+  "genres": [
+    "action",
+    "arcade"
+  ],
+  "orientation": "any",
+  "multiplayer": false,
+  "summary": "First release, with a clearer three-star charge meter and a gentler lesson for the second giant",
+  "description": "Your spear flies into the sky, becomes a star, and takes just as long to come home to wherever you stand. Stone giants shrug off a normal throw, so lure them between the star and yourself and let the returning spear break them. Carry an old bell-keeper through six pastel medieval stages, throw his bell, and wait for the spear he threw long ago. Keyboard, in Korean, English, Japanese and Chinese.",
+  "serveDir": "/game",
+  "requestedAt": "2026-12-30T16:09:57Z"
+}

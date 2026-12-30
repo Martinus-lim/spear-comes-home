@@ -38,6 +38,8 @@ Draw flat pastel shapes with thin outlines in a darker shade of each color, no s
 - The path locks a moment before the spear dives (`flareT` in `CONFIG`). Without the lock, the last step the player takes decides everything and the hit feels random.
 - An early version made spears weak when caught close to a giant. Bots showed that mashing still could not win without it, so the hidden rule was cut.
 - The first lesson failed at first because a pop-up explaining stars covered "stand here". Notices now wait behind lessons and danger warnings.
+- A player found the second giant too hard and could not tell when he had three stars. Now three empty sockets fill above the head while the key is held, the giant's chest fills with them, and letting go early names the real count. No lesson may pause the game while the key is down.
+- Do not raise speed, enemy count and silence together right after a first lesson. The second giant comes alone and slowly, and the lesson returns after a miss, a hit or three idle seconds.
 - "Go to the marked spot" once led players under a giant's fist. Check a suggested spot, and the walk to it, against every attack before showing it.
 - If the text says "pick him up when its mouth opens", the mouth has to open. Read the wording and the drawing of each warning side by side.
 - Pastel fills barely stand out from a pastel meadow. The dark outline does the work, so every star, thread and enemy has one.

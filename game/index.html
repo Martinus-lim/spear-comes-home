@@ -431,7 +431,7 @@ const Fx = (() => {
     star(e) { const m = mem(e.star); m.age = 0; m.landT = 0; m.rise = null; },
     rise(e, V) { lift(e, V); }, block(e, V) { lift(e, V); if (e.why === 'stone') { rocks(e.x, e.y, 4, 5, 120, 200); mark({ k: 'pop', x: e.x, y: e.y - 14, r: 16, col: 'rockLight' }); } else { rocks(e.x, e.y - 30, 3, 5, 110, 160); mark({ k: 'swat', x: e.x, y: e.y - 26, a: Math.atan2(-(F.dir.get(e.star) || { y: 0 }).y, -(F.dir.get(e.star) || { x: 1 }).x) }); } quake('giantStep'); },
     outHit(e) { const d = F.dir.get(e.star) || { x: 0, y: 0 }; hitPop(e, d, 1); quake('outHit'); },
-    charge(e, V) { const h = heroAt(V), t = cl(num(e.tier, 1), 1, 3); Phys.spring('fx.pow' + (t - 1), 5, 0.42, 1.6, 0).snap(0.2).to = 1; ring(h.x, h.y, 12, 26 + t * 9, 0.28, 'star', 2.6); },
+    charge(e, V) { const h = heroAt(V), t = cl(num(e.tier, 1), 1, 3); Phys.spring('fx.pow' + (t - 1), 5, 0.42, 1.6, 0).snap(0.2).to = 1; if (t === 3) { for (let i = 0; i < 3; i++) Phys.spring('fx.pow' + i, 5, 0.42, 1.6, 0).snap(0.35).to = 1; Phys.spring('fx.powAll', 4, 0.32, 0, 0).snap(1).to = 0; ring(h.x, h.y - 30, 24, 92, 0.42, 'star', 5); } else ring(h.x, h.y, 12, 26 + t * 9, 0.28, 'star', 2.6); },
     chargeCancel(e, V) { const h = heroAt(V); puff(h.x, h.y - 94, 5, 'dot', 70, 3, 0.4); },
     flare(e, V) {
       const L = hyp(e.ex - e.ax, e.ey - e.ay) || 1; F.dir.set(e.star, { x: (e.ex - e.ax) / L, y: (e.ey - e.ay) / L, ax: e.ax, ay: e.ay }); const m = mem(e.star); m.lockT = 0; m.pop = true; ring(e.ex, e.ey, 34, 20, 0.2, 'star', 3);
@@ -625,7 +625,7 @@ const Fx = (() => {
       if (far > 0.02) { ctx.globalAlpha = far; if (f) f(ctx, 'arrow', x + 2, y - 92 + bob, 24, { ang: Math.PI / 2, on: true }); else chev(ctx, x + 2, y - 92 + bob, Math.PI / 2, 18, C('paper')); ctx.globalAlpha = 1; }
     }
     if (k === 'h.stay') starless(ctx, P.x, P.y, 27 + bob * 0.6);
-    if (ok(h.dir) && h.dir >= 0 && (k === 'g.face' || k === 'g.aside' || k === 'h.throw' || k === 'h.charge' || k === 'h.bell')) { const a = h.dir * Math.PI / 4, d = 62 + bob + Math.max(0, -Math.sin(a)) * 44, x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d - 8; if (f) f(ctx, 'arrow', x, y, 30, { ang: a, on: true }); else chev(ctx, x, y, a, 22, C('paper')); }
+    if (ok(h.dir) && h.dir >= 0 && !(num(S.P && S.P.charge, -1) >= 0 && !h.real) && (k === 'g.face' || k === 'g.aside' || k === 'h.throw' || k === 'h.charge' || k === 'h.bell')) { const a = h.dir * Math.PI / 4, d = 62 + bob + Math.max(0, -Math.sin(a)) * 44, x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d - 8; if (f) f(ctx, 'arrow', x, y, 30, { ang: a, on: true }); else chev(ctx, x, y, a, 22, C('paper')); }
     if ((k === 'h.flee' || k === 'h.away') && h.target) { const e = (S.E || []).find((q) => q.id === h.target); if (e) { const a = Math.atan2(P.y - e.y, P.x - e.x), q = (F.t * 2) % 1; for (let i = 0; i < 3; i++) { const d = 44 + (i + q) * 18; ctx.globalAlpha = i === 0 ? q : i === 2 ? 1 - q : 1; chev(ctx, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d - 6, a, 16, C('paper')); } ctx.globalAlpha = 1; } }
   }
   function starless(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; ctx.moveTo(x + Math.cos(a - 0.32) * r, y + Math.sin(a - 0.32) * r); ctx.arc(x, y, r, a - 0.32, a + 0.32); } edgeInk(ctx, 2.6); }
@@ -673,13 +673,36 @@ const Fx = (() => {
   function keyArt(ctx, V) {
     const h = V.hint, f = A('keycap'); if (!h || !f) return; const k = h.key, p = heroAt(V), beat = Math.sin(F.t * 5) > 0.2, cap = (s, x, y, d) => { let w = 28; try { w = Math.max(28, num(Font.measure(s, { size: 15.68 }).w, 28) + 15.68); } catch (e) { /* no Font: a square key */ } f(ctx, s, x - w / 2, y, 28, { down: d }); };
     if (k === 'g.move') { const o = [[0, -118], [-34, -88], [0, -88], [34, -88]], w = Math.floor(F.t * 2) % 4; for (let i = 0; i < 4; i++) cap(FX.keys.move[i], p.x + o[i][0], p.y + o[i][1], w === i); }
-    else if (k === 'g.throw') cap(FX.keys.throw, p.x, p.y - 100, beat); else if (k === 'g.charge') cap(FX.keys.throw, p.x, p.y - 122, Math.sin(F.t * 2.4) > -0.6); else if (k === 'g.release') cap(FX.keys.throw, p.x, p.y - 122, Math.sin(F.t * 5) > 0.5);
+    else if (k === 'g.throw') cap(FX.keys.throw, p.x, p.y - 100, beat); else if (k === 'g.charge') cap(FX.keys.throw, p.x, p.y - 122, Math.sin(F.t * 2.4) > -0.6); else if (k === 'c.now') { const q = powAt(V); cap(FX.keys.throw, q.x, q.y + (q.low ? 52 : -60), Math.sin(F.t * 9) > 0.4); }
     else if (k === 'h.carry') { const c = keepAt(V); cap(FX.keys.carry, c.x, c.y - 66, beat); } else if (k === 'h.down') cap(FX.keys.carry, p.x, p.y - 104, beat);
+  }
+  /* three places from the first moment, filled one after another. for a giant they stay pale until all three are there: not yet, not yet, now */
+  /* over the head; under the feet when a giant stands just above, so that his face and his own three stars stay in sight */
+  let powLow = false, powTick = -9;
+  const powAt = (V) => {
+    const h = heroAt(V), S = V.S, x = cl(h.x, 70, W - 70); if (S.tick < powTick || S.tick - powTick > 2) powLow = false; powTick = S.tick;
+    const sp = V.hint && V.hint.spot, hit = (y) => (y + 28 > 592 ? 9 : 0) + (sp && Math.abs(sp.x - x) < 84 && Math.abs(sp.y - y) < 48 ? 2 : 0) + ((S.E || []).some((e) => e.giant && !e.dead && Math.abs(e.x - x) < 112 && e.y - 132 < y + 24 && e.y + 14 > y - 24) ? 1 : 0), up = hit(h.y - 110), dn = hit(h.y + 68); if (powLow ? up < dn : dn < up) powLow = !powLow;
+    let y = powLow ? h.y + 68 : Math.min(h.y - 110, 562); if (!powLow && sp && up % 9 > 1) y = Math.max(64, Math.min(y, sp.y - 64)); return { x, y, low: powLow };
+  };
+  function powStars(ctx, V) {
+    const S = V.S; if (!S || !S.P || !(S.P.tier > 0) || !(num(S.P.charge, -1) >= 0)) return; const q = powAt(V), R = 16.5, t = S.P.tier, c = S.P.charge + (t < 3 ? num(V.a, 0) : 0), H = rule('charge'), t2 = num(H.t2, 24), t3 = num(H.t3, 60), ready = t >= 3; V.powBox = [q.x - 66, q.y - 30, q.x + 66, q.y + 27]; const wait = !!V.need && !ready, blk = V.aim && V.aim.block;
+    const part = [1, cl(c / t2, 0, 1), cl((c - t2) / (t3 - t2), 0, 1)], lift = Phys.spring('fx.powAll', 4, 0.32, 0, 0).x, hw = 58, hh = 22;
+    superPath(ctx, q.x, q.y, hw + lift * 5, hh + lift * 3, 4); ctx.fillStyle = C('sky0'); ctx.fill(); edgeInk(ctx, 3.4); if (ready && !blk) { superPath(ctx, q.x, q.y, hw + 3 + lift * 5, hh + 3 + lift * 3, 4); edgeInk(ctx, 5.4); edgeInk(ctx, 2.8, C('star')); }
+    for (let i = 0; i < 3; i++) {
+      const s = Phys.spring('fx.pow' + i, 5, 0.42, 1.6, 1), x = q.x + (i - 1) * 36, y = q.y - (ready ? lift * 7 : 0), full = i < t, next = i === t;
+      starPath(ctx, x, y, R, 4, 0.36); ctx.fillStyle = C('inkDeep'); ctx.fill(); ctx.globalAlpha = full ? 1 : next ? 0.95 : 0.6; edgeInk(ctx, 1.8, C(next ? 'star' : 'dot')); ctx.globalAlpha = 1;
+      if (full) star4(ctx, x, y, R * cl(s.x, 0.2, 1.45), C(wait ? 'dot' : 'star'), 3); else if (next) { ctx.globalAlpha = 0.85; starPath(ctx, x, y, 3 + (R - 4.5) * part[i], 4, 0.36); ctx.fillStyle = C('dot'); ctx.fill(); ctx.globalAlpha = 1; }
+    }
+  }
+  /* the count goes along into the sky: three small places beside my star while a giant is here */
+  function countRow(ctx, V, e, A0) {
+    const s = e.star; if (!V.three || s.kind !== 'spear' || (s.phase !== 'star' && s.phase !== 'lock')) return; const g = geom(e), r = sizeOf(s, V.si | 0), b = s.edge === 'b', x = b ? s.ax + (g && g.ux > 0 ? -1 : 1) * (r + 38) : cl(s.ax, 36, W - 36), y = b ? s.ay - 2 : s.ay - r - 23, n = cl(num(s.tier, 1), 1, 3);
+    ctx.globalAlpha = A0; superPath(ctx, x, y, 27, 10.5, 4); ctx.fillStyle = C('sky0'); ctx.fill(); edgeInk(ctx, 2); for (let i = 0; i < 3; i++) { const X = x + (i - 1) * 16; if (i < n) star4(ctx, X, y, 7, C('star'), 2.2); else { starPath(ctx, X, y, 7, 4, 0.36); edgeInk(ctx, 1.4, C('dot')); } } ctx.globalAlpha = 1;
   }
   function over(ctx, V) {
     const P = (V.paths || []).filter((e) => shownWay(e) && geom(e)); hidden(ctx, V, P);
     for (const e of P) { if (e.star.kind === 'rock') continue; const g = geom(e); through(ctx, V, e, g); const w = e.star.kind !== 'great' && firstWeak(e); if (w) { const q = ent(V, w); if (q) { const p = at(g, cl(num(w.d, 0) - q.r - 16, 0, g.len)); chev(ctx, p[0], p[1], Math.atan2(g.uy, g.ux) + Math.PI, 17, C('paper')); } } }
-    const S = V.S; if (S && S.P && S.P.tier > 0 && num(S.P.charge, -1) >= 0) { const h = heroAt(V), n = 3, blk = V.aim && V.aim.block; for (let i = 0; i < n; i++) { const s = Phys.spring('fx.pow' + i, 5, 0.42, 1.6, 1), x = h.x + (i - 1) * 23, y = h.y - 94 - (i === 1 ? 5 : 0), full = i < S.P.tier; if (!full) { ctx.beginPath(); ctx.arc(x, y, 2.6, 0, TAU); ctx.fillStyle = C('ink'); ctx.fill(); continue; } const r = 10.5 * cl(s.x, 0.2, 1.7); if (blk && i > 0) { starPath(ctx, x, y, r, 4, 0.34); edgeInk(ctx, 2); } else star4(ctx, x, y, r, null, 3.4); } }
+    powStars(ctx, V);
     drawMarks(ctx, V); keyArt(ctx, V);
   }
 
@@ -741,6 +764,7 @@ const Fx = (() => {
     const P = (V.paths || []).filter((e) => e && e.star && ok(e.star.ax)), si = V.si | 0;
     for (const e of P) if (onEdge(e)) patch(ctx, e.star, si, 1 - mem(e.star.id).near);
     for (const e of P) { if (!shownWay(e) || e.star.kind === 'rock') continue; const g = geom(e), s = e.star; if (!g) continue; const m = mem(s.id), d0 = s.phase === 'dive' ? cl(headD(s, m, V), 0, g.len) : 0; let d1 = s.edge === 't' || s.kind === 'great' ? (g.uy > 0.02 ? (190 - g.ay) / g.uy : 0) : sizeOf(s, si) + 11; d1 = cl(d1, 0, g.len); if (F.fin && s.kind === 'great') d1 = Math.min(d1, 60); if (d1 > d0) { ctx.globalAlpha = 1 - num(m.near, 0); thread(ctx, g, d0, d1, m); ctx.globalAlpha = 1; } }
+    for (const e of P) if (mine(e.star)) countRow(ctx, V, e, 1 - 0.72 * num(mem(e.star.id).near, 0));
     for (const e of P) if (e.star.phase !== 'out') { if (e.star.kind === 'great') greatStar(ctx, V, e, mem(e.star.id), sizeOf(e.star, si)); else oneStar(ctx, V, e, 1 - 0.72 * num(mem(e.star.id).near, 0)); }
   }
   function oneStar(ctx, V, e, A0) {
@@ -1460,16 +1484,16 @@ const Art = (() => {
     }
     function slots(g) {
       if (v.plain) return;
-      const q = ge.list.find(a => a.name === 'body'), cx = q.cx - 58, cy = q.cy + (kind === 'great' ? 58 : 5), fill = clamp(num(v.filled, 0), 0, 3), no = c01(v.no), wob = no > 0 && no < 1 ? sin(no * PI * 6) * 26 * (1 - no) : 0;
-      m.sl = Array.isArray(m.sl) ? m.sl : [0, 0, 0]; const n = kind === 'great' || kind === 'colossus' ? 1 : 3, R = (n === 3 ? 7.8 : kind === 'great' ? 12.5 : 19) / s;
-      const plate = n === 3 ? [cx - 285, cy - 40, cx - 232, cy - 108, cx + 240, cy - 112, cx + 290, cy - 40, cx + 246, cy + 92, cx - 246, cy + 96] : [cx - R * 1.2, cy - R * .8, cx - R * .7, cy - R * 1.22, cx + R * .7, cy - R * 1.22, cx + R * 1.2, cy - R * .8, cx + R * 1.1, cy + R * .95, cx + R * .6, cy + R * 1.2, cx - R * .6, cy + R * 1.2, cx - R * 1.1, cy + R * .95];
+      const q = ge.list.find(a => a.name === 'body'), cx = q.cx - 58, cy = q.cy + (kind === 'great' ? 58 : 5), ga = v.lined ? 0 : clamp(num(v.gather, 0), 0, 3), fill = ga || clamp(num(v.filled, 0), 0, 3), no = c01(v.no), wob = no > 0 && no < 1 ? sin(no * PI * 6) * 26 * (1 - no) : 0;
+      m.sl = Array.isArray(m.sl) ? m.sl : [0, 0, 0]; const n = kind === 'great' || kind === 'colossus' ? 1 : 3, R = (n === 3 ? 10 : kind === 'great' ? 12.5 : 19) / s;
+      const plate = n === 3 ? [cx - 345, cy - 40, cx - 292, cy - 124, cx + 300, cy - 128, cx + 350, cy - 40, cx + 306, cy + 106, cx - 306, cy + 110] : [cx - R * 1.2, cy - R * .8, cx - R * .7, cy - R * 1.22, cx + R * .7, cy - R * 1.22, cx + R * 1.2, cy - R * .8, cx + R * 1.1, cy + R * .95, cx + R * .6, cy + R * 1.2, cx - R * .6, cy + R * 1.2, cx - R * 1.1, cy + R * .95];
       g.beginPath(); poly(g, plate, 50); F(g, P.rockPlate); g.fill();
       for (let i = 0; i < n; i++) {
-        const ax = cx + (i - (n - 1) / 2) * fl * 17.6 / s + wob, ay = cy - 6, on = fill >= i + 1 ? 1 : 0, f = m._new ? (m.sl[i] = on) : (m.sl[i] = clamp(num(m.sl[i], 0) + (on ? 1 : -1.4) * m._dt / (.2), on ? -i * .3 : 0, 1)), t = f > 0 ? outBack(min(1, f)) : 0;
+        const ax = cx + (i - (n - 1) / 2) * fl * 20.5 / s + wob, ay = cy - 6, on = fill >= i + 1 ? 1 : 0, f = m._new ? (m.sl[i] = on) : (m.sl[i] = clamp(num(m.sl[i], 0) + (on ? 1 : -1.4) * m._dt / (.2), on && !ga ? -i * .3 : 0, 1)), t = f > 0 ? outBack(min(1, f)) : 0;
         if (kind === 'great') {
           g.save(); g.translate(ax, ay); const b = R / 88; g.scale(b, b); g.translate(0, -76); S(g, P.rockLine, li / b); F(g, P.rockMid); g.fill(pth(BELL, 16)); g.stroke(pth(BELL, 16)); g.restore();
           if (t > 0) { g.save(); g.translate(ax, ay); g.scale(b * t, b * t); g.translate(0, -76); bellShape(g, 0, li / b * 1.2); g.restore(); }
-        } else { const pt = kind === 'colossus' ? 8 : 4; starShape(g, ax, ay, R, pt, .36, P.rockFold, P.rockLine, li * 1.9); if (t > 0) starShape(g, ax, ay, R * t, pt, .36, P.star, P.ink, li * 2.3); }
+        } else { const pt = kind === 'colossus' ? 8 : 4; starShape(g, ax, ay, R, pt, .36, P.rockFold, P.rockLine, li * 1.9); if (t > 0) starShape(g, ax, ay, R * t, pt, .36, ga ? P.dot : P.star, P.ink, li * 2.3); }      // being gathered = pale; it will really be pierced = cream
       }
     }
     function cracks(g, li) {
@@ -2211,7 +2235,7 @@ const { SFX, SFX_META, BGM, MIX } = (() => {
     carryOff: [T('A4', 'A4', 0.08, 0.5), at(0.07, T('D4', 'D4', 0.12, 0.55)), at(0.07, N(2400, 0.06, 0.18, { filter: F('lowpass', 900, 500, 1) }))],
     ding: [...bell('B5', 0.22, 0.5, 0, 0), P(0.125, 'B5', 'B5', 0.03, 0.16)],
     /* combat */
-    charge: [P(0.25, 'D5', 'D5', 0.10, 0.45), T('D5', 'D5', 0.16, 0.45), on([3], at(0.07, P(0.125, 'D5', 'D5', 0.14, 0.4)))],
+    charge: [P(0.25, 'D5', 'D5', 0.10, 0.45), T('D5', 'D5', 0.16, 0.45), on([3], at(0.07, P(0.125, 'D5', 'D5', 0.14, 0.4))), ...bell('D5', 0.40, 0.42, 0.08, 0).map((l) => on([3], l)), ...bell('G5', 0.55, 0.42, 0.18, 0).map((l) => on([3], l))],
     chargeCancel: [P(0.25, 'A4', 'D4', 0.18, 0.5), T('A4', 'D4', 0.20, 0.4)],
     throw: [
       N(6000, 0.16, 0.34, { attack: 0.02, filter: F('bandpass', 900, 3600, 0.9) }),
@@ -2556,7 +2580,7 @@ const CONFIG = {
   phaseGap: 90, warnT: 60,
   stone: { r: 26, armor: 2 },
   assist: { slow: [1, 0.9, 0.8, 0.7], hp: [0, 1, 2, 2], chp: [0, 1, 2, 2], fewer: [1, 1, 0.7, 0.5], wind: [1, 1.1, 1.25, 1.4], lowHp: 1, idle: 240, stall: 45 * 60 },
-  hint: { guard: 280, goR: 300, pinR: 150, pinT: 200, meR: 230, dropR: 250, greatSoon: 720, ahead: 300, hold: 45, readMin: 24, haul: 150, gateMax: 1500, wide: 14, lead: 0.6, outB: 14, keep: 200, firstTap: 6, starT: 24, starMin: 50,
+  hint: { guard: 280, goR: 300, pinR: 150, pinT: 200, meR: 230, dropR: 250, greatSoon: 720, ahead: 300, hold: 45, readMin: 24, haul: 150, gateMax: 1500, slow: 180, slowMark: 75, say: 150, aheadFirst: 330, wide: 14, lead: 0.6, outB: 14, keep: 200, firstTap: 6, starT: 24, starMin: 50,
     pause: { 'n.star': 1, 'h.throw': 1, 'h.charge': 1, 'h.between': 1, 'h.flee': 1, 'h.dodge': 1, 'h.carry': 1, 'h.down': 1, 'h.bell': 1, 'h.aside': 1, 'h.safe': 1 } },   // when the guide speaks about what (u, ticks)
   score: { pierce: 10, giant: 300 },
   KINDS: {
@@ -2576,13 +2600,13 @@ const DIRS = [[1, 0], [R2, R2], [0, 1], [-R2, R2], [-1, 0], [-R2, -R2], [0, -1],
 /* ---------- stages (first numbers; tuned with proto/bots.js) ---------- */
 const STAGES = [
   /* S1 first star: throw -> wait -> comes back; hold = longer and stronger; the first giant (slow) */
-  { id: 's1', spears: 1, hp: 5, comp: false, bell: false, hints: true, guide: 'first', gmul: 0.8, start: { x: 640, y: 470 }, stones: [],
+  { id: 's1', spears: 1, hp: 5, comp: false, bell: false, hints: true, guide: 'first', slam: 1, gmul: 0.55, start: { x: 640, y: 470 }, stones: [],
     phases: [
       { gate: 'moved', spawns: [{ at: 40, kind: 'mote', edge: 'r', pos: 0.5, n: 1 }] },
       { spawns: [{ at: 40, kind: 'mote', edge: 'l', pos: 0.5, n: 3, gap: 34 }] },
       { spawns: [{ at: 40, kind: 'mote', edge: 'r', pos: 0.3, n: 3, gap: 40 }, { at: 260, kind: 'mote', edge: 'l', pos: 0.75, n: 3, gap: 40 }] },
-      { gmul: 0.45, spawns: [{ at: 40, kind: 'giant', edge: 't', pos: 0.2, n: 1 }] },
-      { spawns: [{ at: 40, kind: 'giant', edge: 'r', pos: 0.6, n: 1 }, { at: 400, kind: 'mote', edge: 'l', pos: 0.4, n: 2, gap: 60 }] },
+      { gmul: 0.45, wind: 1.6, spawns: [{ at: 40, kind: 'giant', edge: 't', pos: 0.2, n: 1 }] },
+      { gmul: 0.5, wind: 1.6, spawns: [{ at: 40, kind: 'giant', edge: 'r', pos: 0.6, n: 1 }] },      // the same lesson from the other side, alone: only one thing may get harder at a time
     ] },
   /* S2 two spears: one in the sky, one in the hand. standing stones stop a throw; darts rush in a straight line */
   { id: 's2', spears: 2, hp: 4, gmul: 0.88, comp: false, bell: false, start: { x: 640, y: 470 },
@@ -2590,7 +2614,7 @@ const STAGES = [
     phases: [
       { spawns: [{ at: 40, kind: 'mote', edge: 'l', pos: 0.3, n: 3, gap: 40 }, { at: 280, kind: 'mote', edge: 'r', pos: 0.7, n: 3, gap: 40 }, { at: 560, kind: 'mote', edge: 't', pos: 0.5, n: 3, gap: 40 }] },
       { spawns: [{ at: 40, kind: 'dart', edge: 't', pos: 0.25, n: 1 }, { at: 260, kind: 'mote', edge: 'b', pos: 0.6, n: 3, gap: 40 }, { at: 560, kind: 'dart', edge: 'r', pos: 0.4, n: 1 }, { at: 800, kind: 'mote', edge: 'l', pos: 0.6, n: 3, gap: 40 }] },
-      { spawns: [{ at: 40, kind: 'giant', edge: 'r', pos: 0.25, n: 1 }, { at: 540, kind: 'mote', edge: 'l', pos: 0.5, n: 2, gap: 60 }, { at: 1140, kind: 'mote', edge: 'b', pos: 0.3, n: 2, gap: 60 }] },
+      { gmul: 0.65, wind: 1.3, spawns: [{ at: 40, kind: 'giant', edge: 'r', pos: 0.25, n: 1 }, { at: 1000, kind: 'mote', edge: 'l', pos: 0.5, n: 2, gap: 60 }, { at: 1600, kind: 'mote', edge: 'b', pos: 0.3, n: 2, gap: 60 }] },
       { spawns: [{ at: 40, kind: 'giant', edge: 'l', pos: 0.7, n: 1 }, { at: 600, kind: 'dart', edge: 'r', pos: 0.3, n: 1 }, { at: 1140, kind: 'mote', edge: 't', pos: 0.3, n: 2, gap: 80 }, { at: 1500, kind: 'mote', edge: 'b', pos: 0.6, n: 1 }] },
     ] },
   /* S3 the bell-keeper. first only lifting and putting down, then one nipper at a time, then a giant. no bell yet */
@@ -2652,6 +2676,16 @@ const STRINGS_ROWS = {
   'g.aside': ['거인은 날아오는 창을 쳐내요. {key}로 옆을 봐요', 'The giant swats a thrown spear. Press {key} to look past it', '巨人は飛んでくる槍をはじく。{key}でわきを向く', '巨人会拍掉飞来的长枪。按{key}看向旁边'],
   'g.charge': ['{key}를 누르고 있어요. 별 셋이 될 때까지', 'Hold {key} until three stars', '{key}を押しつづける。星が三つになるまで', '按住{key}，直到三颗星'],
   'g.release': ['지금 떼요', 'Let go now', 'いま離す', '现在松开'],
+  'c.hold': ['계속 눌러요, 별 셋까지', 'Keep holding, up to three stars', '押しつづける、星三つまで', '继续按住，直到三颗星'],
+  'c.now': ['별 셋! 지금 떼요', 'Three stars! Let go now', '星三つ！いま離す', '三颗星！现在松开'],
+  'c.side': ['앞이 막혔어요. 누른 채 옆으로 걸어가서 떼요', 'The way is blocked. Keep holding, walk aside, then let go', '前がふさがっている。押したまま横へ歩いて離す', '前面被挡住了。按着走到旁边再松开'],
+  's.one': ['별 하나예요. 거인은 별 셋이 있어야 뚫려요', 'One star. A giant takes three', '星一つ。巨人は星三つでないと貫けない', '只有一颗星。巨人要三颗星才能贯穿'],
+  's.two': ['별 둘이에요. 거인은 별 셋이 있어야 뚫려요', 'Two stars. A giant takes three', '星二つ。巨人は星三つでないと貫けない', '只有两颗星。巨人要三颗星才能贯穿'],
+  'g.again1': ['별 하나예요. 거인은 별 셋이 있어야 뚫려요. {key}를 다시 눌러요', 'One star. A giant takes three. Hold {key} again', '星一つ。巨人は星三つでないと貫けない。{key}をもう一度押す', '只有一颗星。巨人要三颗星才能贯穿。再按住{key}'],
+  'g.again2': ['별 둘이에요. 거인은 별 셋이 있어야 뚫려요. {key}를 다시 눌러요', 'Two stars. A giant takes three. Hold {key} again', '星二つ。巨人は星三つでないと貫けない。{key}をもう一度押す', '只有两颗星。巨人要三颗星才能贯穿。再按住{key}'],
+  'g.stay': ['거인에게 밝은 테가 켜졌어요. 그대로 서서 기다려요', 'The giant lights up. Stand still and wait', '巨人に明るいふちがついた。そのまま立って待つ', '巨人亮起了边框。站着别动，等着'],
+  'r.path': ['거인이 돌아오는 길 위에 없었어요. 다시 해 봐요', 'The giant was not on its way home. Try again', '巨人は帰り道の上にいなかった。もう一度やってみる', '巨人不在归途上。再试一次'],
+  'r.hit': ['내려치는 원 안에 있었어요. 원이 보이면 밖으로 나가요', 'You were inside the slam circle. When it shows, step out', 'たたきつけの円の中にいた。円が見えたら外へ出る', '刚才你在砸击圈里。看到圆圈就走出去'],
   'g.between': ['표시한 자리에 서요. 거인 발밑의 원이 별과 나 사이에 와요', 'Stand on the mark. The circle at the giant\'s feet is then between the star and you', 'しるしの所に立つ。巨人の足もとの円が、星と自分の間に来る', '站到标记处。巨人脚下的圆圈就夹在星星和你之间'],
   'h.between': ['표시한 자리에 서요', 'Stand on the mark', 'しるしの所に立つ', '站到标记处'],
   'h.stay': ['그대로 있어요. 곧 돌아와요', 'Stay. It is coming', 'そのまま。もうすぐ帰る', '别动，它就要回来了'],
@@ -2937,7 +2971,7 @@ function stillOpen(S, g, f) {
 }
 function openAhead(S, g, f, kind) {
   const c = dirCost(S, g, f, kind); if (c < 0) return 0;
-  const gx = g.x, gy = g.y, vx = S.P.x - gx, vy = S.P.y - gy, L = hyp(vx, vy) || 1, m = g.state === 'walk' ? g.speed / 60 * (kind === 'bell' ? 60 : S.stage.guide === 'first' ? 150 : 100) : 0;
+  const gx = g.x, gy = g.y, vx = S.P.x - gx, vy = S.P.y - gy, L = hyp(vx, vy) || 1, m = g.state === 'walk' ? g.speed / 60 * (kind === 'bell' ? 60 : S.stage.guide === 'first' ? CONFIG.hint.aheadFirst : 100) : 0;
   g.x += vx / L * m; g.y += vy / L * m; const ok = hyp(S.P.x - g.x, S.P.y - g.y) > g.reach + 20 && stillOpen(S, g, f); g.x = gx; g.y = gy;
   return ok ? c + 1 : 0;
 }
@@ -3009,13 +3043,27 @@ function goKeeper(S, small, nd) {
   const w = wayTo(S, C.x, C.y); if (!w) return null; const o = on ? S.tip.dir : -1, f = nearestDir(w.x - P.x, w.y - P.y), a = o >= 0 ? ((w.x - P.x) * DIRS[o][0] + (w.y - P.y) * DIRS[o][1]) / (hyp(w.x - P.x, w.y - P.y) || 1) : 0;
   return { key: 'h.go', dir: a > 0.86 ? o : f, way: w.round ? { x: w.x, y: w.y } : null };
 }
+/* a giant that takes three stars is here, no such star is in the sky yet, and this throw is not for somebody small */
+function needsThree(S) { return S.E.some((e) => !e.dead && !e.doom && e.giant && e.armor <= 3 && inField(e.x, e.y, -30)); }
+function forGiant(S) {
+  const P = S.P; if (P.carry || !needsThree(S)) return false; for (const e of S.E) if (!e.dead && !e.giant && hyp(e.x - P.x, e.y - P.y) < CONFIG.hint.meR) return false;
+  for (const s of S.stars) if (s.kind === 'spear' && s.power >= 3) return false; const f = aim(S).first; return !(f && f.type === 'e' && !f.giant);
+}
+function chargeTip(S) {                                 // while the key is down, and just after it was let go too early: how many stars, how many are needed
+  const P = S.P; if (!needsThree(S)) return null; if (P.charge >= 0) return !P.need ? null : P.tier < 3 ? { key: 'c.hold', dir: P.face } : { key: aim(S).block ? 'c.side' : 'c.now', dir: P.face };
+  return S.say && S.tick < S.say.until ? { key: S.say.key } : null;
+}
+/* the giant's lesson starts again, from the first step. never in a stage that was already won */
+function teach(S, why) {
+  if (S.stage.guide !== 'first' || S.known) return; S.seen.giant = S.seen.between = false; S.stayed = false; S.asked = false; S.look = -1; S.lessonStar = 0; S.slow = 0; if (S.lesson === 'charge3') S.lesson = null; if (why && !S.why) { S.why = why; S.whyT = S.tick; }
+}
 function hint(S) {
   if (S.hold) return { key: S.hold.key, pause: true, dir: S.hold.dir, want: S.hold.want, spot: S.hold.spot, target: S.hold.target };
   if (S.gate === 'moved') return { key: 'g.move' };
   if (S.gate === 'carry') return { key: 'h.carry', target: 'c' };
   if (S.gate === 'haul') return { key: 'g.haul' };
   if (S.gate === 'down') return { key: 'h.down' };
-  if (S.lesson === 'charge3') return { key: 'g.charge', dir: S.P.face }; if (S.lesson === 'throw1') return { key: 'g.throw' };
+  if (S.lesson === 'charge3' && S.P.charge < 0) return { key: 'g.charge', dir: S.P.face }; if (S.lesson === 'throw1') return { key: 'g.throw' };
   const P = S.P, C = S.C, H = CONFIG.hint, small = [], big = [];
   for (const e of S.E) { if (e.dead || e.doom) continue; (e.giant ? big : small).push(e); }
   const near = (L, x, y) => { let b = null, bd = 1e9; for (const e of L) { const d = hyp(e.x - x, e.y - y); if (d < bd) { bd = d; b = e; } } return b ? { e: b, d: bd } : null; };
@@ -3030,6 +3078,7 @@ function hint(S) {
     let f = -1; if (st.phase === 'out') f = sideDir(S, st.ox + st.ux * st.d, st.oy + st.uy * st.d, st.ax, st.ay, 48); else if (st.phase !== 'star' || st.retT - S.tick < 70) f = sideDir(S, st.ax, st.ay, st.ex, st.ey, 48);
     if (f >= 0) return { key: 'h.dodge', dir: f, urgent: true };
   }
+  { const c = chargeTip(S); if (c) return c; }
   if (P.charge >= 0 && S.tip && S.tip.key === 'h.charge' && nd > 60) return { key: 'h.charge', dir: P.face, target: S.tip.target };       // do not talk over a charge that is going well
   /* 2 the keeper on the ground */
   if (ground) {
@@ -3076,7 +3125,7 @@ function hint(S) {
     if (bell && C.bell && !P.carry && C.on) return { key: 'h.carry', target: 'c' };
     if (bell ? (C.bell && P.carry && C.wind === 0) : canThrow) {
       const key = bell ? 'h.bell' : 'h.charge', o = S.tip;
-      if (o && o.key === key && o.dir >= 0 && S.tick - o.t0 < H.keep && hyp(P.x - g.x, P.y - g.y) > g.reach + 20 && stillOpen(S, g, o.dir)) return { key, dir: o.dir, target: g.id };
+      if (o && o.key === key && o.dir >= 0 && S.tick - o.t0 < H.keep && hyp(P.x - g.x, P.y - g.y) > g.reach + 20 && (S.stage.guide === 'first' ? openAhead(S, g, o.dir, kind) > 0 : stillOpen(S, g, o.dir))) return { key, dir: o.dir, target: g.id };
       const d = openAhead(S, g, P.face, kind) ? P.face : bestDir(S, g, kind, true);
       if (d >= 0) return { key, dir: d, target: g.id };
       const sp = setupSpot(S, g, kind), w = sp && wayTo(S, sp.x, sp.y); if (w) return w.round ? { key: 'h.round', spot: { x: w.x, y: w.y }, way: { x: w.x, y: w.y }, target: g.id } : { key: 'h.aside', spot: sp, target: g.id };
@@ -3108,14 +3157,15 @@ function tipStep(S) {
   if (!S.hintsOn || S.done) { S.tip = null; return; }
   let h = hint(S); const o = S.tip;
   if (h && S.stage.guide === 'first' && ((h.key === 'h.throw' && !(S.seen.throw && S.seen['n.star'])) || ((h.key === 'h.between' || h.key === 'h.round') && !S.seen.between))) h = null;      // the lesson says it first, with its own words
-  if (o && h && o.key !== h.key && !h.urgent && !o.urgent && S.tick - o.t0 < CONFIG.hint.hold && tipOk(S, o)) return;
+  const now = /^[cs]\./;                                // the count of stars is never late
+  if (o && h && o.key !== h.key && !h.urgent && !o.urgent && !now.test(h.key) && !now.test(o.key) && S.tick - o.t0 < CONFIG.hint.hold && tipOk(S, o)) return;
   if (h) h.t0 = o && o.key === h.key ? o.t0 : S.tick;
   S.tip = h;
-  if (h && !S.hold && CONFIG.hint.pause[h.key] && !S.seen[h.key]) {                      // the first time a new kind of advice is given the world waits until it is read
+  if (h && !S.hold && S.P.charge < 0 && CONFIG.hint.pause[h.key] && !S.seen[h.key] && !(S.stage.guide === 'first' && /charge|between/.test(h.key))) {      // never while the key is held; the giant's lesson has its own stops                      // the first time a new kind of advice is given the world waits until it is read
     S.seen[h.key] = true; S.hold = { want: 'read', key: h.key, dir: h.dir === undefined ? -1 : h.dir, spot: h.spot, target: h.target, star: h.star, t0: S.tick, n: 0, rel: false };
   }
 }
-function shown(S) { if (S.hold || S.gate || S.lesson) return hint(S); return S.hintsOn ? S.tip : null; }
+function shown(S) { if (S.hold || S.gate || S.lesson) return hint(S); if (S.hintsOn || S.done) return S.tip; const c = chargeTip(S); return c && (S.P.charge < 0 || (S.si < 2 && !S.known)) ? c : null; }
 
 /* ---------- init ---------- */
 function spawnPoint(edge, pos, k, spread) {
@@ -3144,10 +3194,10 @@ function init(stage, seed, opts) {
     v: 1, seed: seed >>> 0, rng: (seed >>> 0) ^ 0x9E3779B9, tick: 0, si: stage, stage: st, phi: opts.phase | 0, phT0: 0, phClear: 0, q: null, gate: null,
     assist: a, god: !!opts.god, hintsOn: !!st.hints || a >= 1,
     P: { x: st.start.x, y: st.start.y, face: 0, vx: 0, vy: 0, hp: (st.hp || CONFIG.player.hp) + CONFIG.assist.hp[a], inv: 0, spears: st.spears, own: st.spears,
-         charge: -1, tier: 0, th: false, carry: false, wantT: 0, wantRel: 0, moved: 0, still: 0, emptyT: 0, emptyMax: 0 },
+         charge: -1, tier: 0, need: false, th: false, carry: false, wantT: 0, wantRel: 0, moved: 0, still: 0, emptyT: 0, emptyMax: 0 },
     C: { on: !!st.comp, x: st.compAt ? st.compAt.x : 0, y: st.compAt ? st.compAt.y : 0, hp: CONFIG.comp.hp + CONFIG.assist.chp[a], inv: 0, carried: false, bell: !!st.bell, hasBell: !!st.bell, wind: 0, r: CONFIG.comp.r },
     E: [], stones: [], stars: [], warns: [], nextId: 1, score: Math.max(0, opts.score | 0), phScore: Math.max(0, opts.score | 0), kills: 0, done: null, failWho: '', failBy: '',
-    hold: null, holdT: 0, tip: null, freeze: 0, freezeT: 0, homeT: 0, thLatch: false, cLatch: false, seen: keepSeen(opts.seen), lesson: null, stallT: 0, look: -1, asked: false, pin: 0, pinT: 0, ev: [],
+    hold: null, holdT: 0, tip: null, freeze: 0, freezeT: 0, homeT: 0, thLatch: false, cLatch: false, seen: keepSeen(opts.seen), lesson: null, stallT: 0, look: -1, asked: false, pin: 0, pinT: 0, known: !!opts.known, why: '', whyT: 0, slow: 0, slowMark: 0, slowStar: 0, lessonStar: 0, lessonThrow: 0, stayed: false, say: null, ev: [],
   };
   S.P.hpMax = S.P.hp; S.C.hpMax = S.C.hp;
   for (const s of st.stones) S.stones.push({ id: S.nextId++, x: s.x, y: s.y, r: CONFIG.stone.r, armor: CONFIG.stone.armor, dead: false });
@@ -3155,6 +3205,7 @@ function init(stage, seed, opts) {
     phase: 'star', t0: 0, retT: Infinity, armed: false, ex: 0, ey: 0, hits: null, h: 0, len: 0, tries: 0 });
   const ph = st.phases[S.phi];
   if (opts.known) { for (const k in CONFIG.hint.pause) S.seen[k] = true; S.seen.throw = S.seen.giant = S.seen.between = true; }      // a stage already won once: no stops, no rehearsal; the words stay
+  if (st.guide === 'first' && S.phi >= 3) S.seen.throw = true;                             // back at a giant after a fall or a break: he has thrown before, the giant's lesson may start at once
   if (ph.gate && !opts.known) S.gate = ph.gate; else loadPhase(S);
   S.ev.length = 0;
   return S;
@@ -3190,7 +3241,7 @@ function hurt(S, who, dmg, sx, sy, by) {
   return true;
 }
 function killEnemy(S, e, by, starId) {
-  e.dead = true; e.doom = 0; S.kills++;
+  e.dead = true; e.doom = 0; S.kills++; if (e.giant && S.stage.guide === 'first') { S.seen.giant = S.seen.between = true; S.why = ''; S.slow = 0; S.say = null; S.lesson = null; }
   ev(S, { n: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y, by, star: starId || 0 });
 }
 
@@ -3199,7 +3250,7 @@ function tierOf(c) { return c >= CONFIG.charge.t3 ? 3 : c >= CONFIG.charge.t2 ? 
 function throwSpear(S, tier) {
   const P = S.P, a = aimDir(S, P.face, 'spear'), sp = starSpot(S, P.x, P.y, a.ux, a.uy, -1), T = CONFIG.tiers[tier];
   const st = { id: S.nextId++, kind: 'spear', owner: 'p', tier, tier0: tier, power: T.power, w: T.w, ox: P.x, oy: P.y, ux: a.ux, uy: a.uy, ax: sp.ax, ay: sp.ay, edge: sp.edge,
-    phase: 'out', d: 0, dMax: hyp(sp.ax - P.x, sp.ay - P.y), t0: S.tick, retT: S.tick + T.wait, wait: T.wait, ex: P.x, ey: P.y, hits: null, h: 0, len: 0, pierceOut: 1, weak: '' };
+    phase: 'out', d: 0, dMax: hyp(sp.ax - P.x, sp.ay - P.y), t0: S.tick, retT: S.tick + T.wait, wait: T.wait, ex: P.x, ey: P.y, hits: null, h: 0, len: 0, pierceOut: 1, weak: '', g0: S.E.some((e) => !e.dead && e.giant && e.armor <= 3 && inField(e.x, e.y, 0)), gp: false };
   P.spears--; S.stars.push(st); S.seen.throw = true;
   ev(S, { n: 'throw', id: st.id, kind: 'spear', tier, x: P.x, y: P.y, ux: a.ux, uy: a.uy, ax: sp.ax, ay: sp.ay, edge: sp.edge });
   return st;
@@ -3256,15 +3307,16 @@ function playerStep(S, inp) {
   const rise = inp.th && !P.th, fall = !inp.th && P.th;
   if (rise) {
     if (P.carry) { if (C.bell && C.wind === 0) { C.wind = CONFIG.bell.windup; ev(S, { n: 'bellWind' }); } else if (!C.bell) ev(S, { n: 'deny', why: C.hasBell ? 'bellAway' : 'carrying' }); }
-    else if (P.spears > 0) { P.charge = 0; P.tier = 1; ev(S, { n: 'charge', tier: 1 }); }
+    else if (P.spears > 0) { P.charge = 0; P.tier = 1; P.need = forGiant(S); S.say = null; ev(S, { n: 'charge', tier: 1 }); }
     else { P.wantT = S.tick; P.wantRel = 0; ev(S, { n: 'deny', why: 'empty' }); }
   }
+  if (P.charge >= 0 && !P.need && S.tick % 6 === 0) P.need = forGiant(S);
   if (inp.th && P.charge >= 0) { P.charge++; const t = tierOf(P.charge); if (t !== P.tier) { P.tier = t; ev(S, { n: 'charge', tier: t }); } if (S.lesson === 'throw1' && P.charge >= CONFIG.hint.firstTap) { P.charge = -1; P.tier = 0; S.lesson = null; throwSpear(S, 1); } }      // the very first throw goes by itself: one key, one spear
   if (fall) {
     if (P.charge >= 0) {
       const t = tierOf(P.charge);
-      if (S.lesson === 'charge3' && t < 3) { P.charge = -1; P.tier = 0; S.hold = { want: 'charge', key: 'g.charge', dir: -1, t0: S.tick }; ev(S, { n: 'chargeCancel', why: 'lesson' }); }
-      else { P.charge = -1; P.tier = 0; if (S.lesson === 'charge3') S.lesson = null; throwSpear(S, t); }
+      if (S.lesson === 'charge3' && t < 3) { P.charge = -1; P.tier = 0; S.hold = { want: 'charge', key: 'g.again' + t, dir: -1, t0: S.tick }; ev(S, { n: 'chargeCancel', why: 'lesson', k: t }); }
+      else { const need = P.need && needsThree(S); P.charge = -1; P.tier = 0; if (S.lesson === 'charge3') S.lesson = null; const st = throwSpear(S, t); if (S.stage.guide === 'first' && t === 3 && st.g0 && !S.seen.giant) { S.seen.giant = true; S.lessonThrow = st.id; S.stayed = false; } if (need && t < 3) { S.say = { key: t === 1 ? 's.one' : 's.two', until: S.tick + CONFIG.hint.say }; ev(S, { n: 'few', k: t }); } }
     } else if (P.wantT) P.wantRel = S.tick;
   }
   P.th = inp.th;
@@ -3340,13 +3392,13 @@ function enemiesStep(S) {
           e.cd--; if (e.cd <= 0 && L > k.throwMin) { e.state = 'heave'; e.st = e.stMax = k.heaveT; e.hx = vx / L; e.hy = vy / L; ev(S, { n: 'heave', id: e.id, ux: e.hx, uy: e.hy }); continue; }
         }
         if (e.kind === 'colossus' && (P.still >= CONFIG.watch.still || (greatStar(S) || {}).phase === 'lock') && colossusWalk(S, e, vx / L, vy / L, sp)) continue;      // the line first, then the blow
-        if (L < e.reach) { e.state = 'wind'; e.st = e.stMax = Math.round(k.windT * CONFIG.assist.wind[S.assist]); ev(S, { n: 'wind', id: e.id, x: e.x, y: e.y, r: k.slamR }); }
+        if (L < e.reach) { e.state = 'wind'; e.st = e.stMax = Math.round(k.windT * CONFIG.assist.wind[S.assist] * (S.stage.phases[S.phi].wind || 1)); ev(S, { n: 'wind', id: e.id, x: e.x, y: e.y, r: k.slamR }); }
         else if (e.kind === 'colossus' && colossusWalk(S, e, vx / L, vy / L, sp)) { /* walked his own way */ }
         else { e.x += vx / L * sp; e.y += vy / L * sp; e.hx = vx / L; e.hy = vy / L; }
       } else if (e.state === 'wind') {
         if (--e.st <= 0) {
           ev(S, { n: 'slam', id: e.id, x: e.x, y: e.y, r: k.slamR });
-          if (hyp(P.x - e.x, P.y - e.y) <= k.slamR + CONFIG.player.r) hurt(S, 'p', k.dmg, e.x, e.y, e.kind);
+          if (hyp(P.x - e.x, P.y - e.y) <= k.slamR + CONFIG.player.r) { if (hurt(S, 'p', S.stage.slam || k.dmg, e.x, e.y, e.kind)) teach(S, 'r.hit'); }
           if (C.on && !C.carried && hyp(C.x - e.x, C.y - e.y) <= k.slamR + C.r) hurt(S, 'c', 1, e.x, e.y, e.kind);
           e.state = 'rest'; e.st = k.restT + (pinned(S) ? CONFIG.hint.pinT : 0);
         }
@@ -3404,7 +3456,7 @@ function applyHit(S, st, h) {
   }
   const e = enemyById(S, h.id); if (!e || e.dead) return;
   if (h.res !== 'pierce') { ev(S, { n: 'glance', star: st.id, type: 'e', id: e.id, x: e.x, y: e.y, why: h.why, kind: e.kind }); return; }
-  e.doom = 0; e.hp -= e.giant ? 1 : st.power; st.nPierce = (st.nPierce || 0) + 1;
+  e.doom = 0; if (e.giant) st.gp = true; e.hp -= e.giant ? 1 : st.power; st.nPierce = (st.nPierce || 0) + 1;
   ev(S, { n: 'pierce', star: st.id, id: e.id, kind: e.kind, x: e.x, y: e.y, power: st.power, k: st.nPierce, kill: e.hp <= 0 });
   if (st.owner === 'p' || st.owner === 'c') S.score += CONFIG.score.pierce * (2 * st.nPierce - 1) + (e.giant && e.hp <= 0 ? CONFIG.score.giant : 0);
   if (e.hp <= 0) {
@@ -3417,8 +3469,9 @@ function onCatch(S, st) {
   const P = S.P, C = S.C;
   if (st.kind === 'spear') {
     P.spears++; ev(S, { n: 'catch', id: st.id, kind: 'spear', k: st.nPierce || 0, x: P.x, y: P.y });
+    if (st.g0 && !st.gp && S.E.some((e) => !e.dead && e.giant)) teach(S, st.weak === 'swat' ? 'n.swat' : st.tier0 < 3 ? 'n.weak' : 'r.path');      // it came home without him: say why, and show it again
     if (!P.carry && P.charge < 0) {
-      if (P.th && P.wantT) { P.charge = 0; P.tier = 1; ev(S, { n: 'charge', tier: 1 }); }
+      if (P.th && P.wantT) { P.charge = 0; P.tier = 1; P.need = forGiant(S); ev(S, { n: 'charge', tier: 1 }); }
       else if (P.wantRel && S.tick - P.wantRel <= CONFIG.bufT) throwSpear(S, 1);
     }
     P.wantT = 0; P.wantRel = 0;
@@ -3506,6 +3559,12 @@ function guideStep(S) {
   if (seen.throw && !seen['n.star']) {                    // the first star of all: whatever the throw did, the world waits until this is read
     const st = S.stars.find((q) => q.owner === 'p' && q.kind === 'spear' && q.phase === 'star' && S.tick - q.t0 >= CONFIG.hint.starT); if (st) { seen['n.star'] = true; S.hold = { want: 'read', key: 'n.star', dir: -1, star: st.id, t0: S.tick, n: 0, rel: false }; return; }
   }
+  if (!S.known) {                                         // why it went wrong, then the same lesson again; also for somebody who stands there and does not know what to do
+    const g = S.E.find((e) => !e.dead && e.giant && inField(e.x, e.y, 0)), k = S.tip && S.tip.key;
+    if (S.why && g && P.charge < 0 && (S.why === 'r.hit' ? S.tick - S.whyT >= 30 : P.spears > 0)) { S.hold = { want: 'read', key: S.why, dir: -1, t0: S.tick, target: g.id, n: 0, rel: false }; S.why = ''; return; }
+    if (g && seen.giant && P.spears > 0 && P.charge < 0) { if (k === 'h.charge' && ++S.slow >= CONFIG.hint.slow) teach(S, ''); } else S.slow = 0;
+    if (g && seen.between && P.spears === 0 && P.still > 0 && (k === 'h.between' || k === 'h.round')) { if (++S.slowMark >= CONFIG.hint.slowMark && S.slowStar !== S.tip.star) { S.slowStar = S.tip.star; S.slowMark = 0; seen.between = false; } } else S.slowMark = 0;
+  }
   if (!seen.giant && seen.throw && P.spears > 0 && P.charge < 0) {
     let g = null; for (const e of S.E) if (!e.dead && e.giant && inField(e.x, e.y, 8)) g = e;
     if (!g) S.look = -1;
@@ -3517,7 +3576,9 @@ function guideStep(S) {
       }
     }
   }
-  if (S.lesson === 'charge3' && P.charge >= CONFIG.charge.t3 && !seen.giant) S.hold = { want: 'release', key: 'g.release', dir: -1, t0: S.tick };
+  if (S.lessonThrow && !S.stayed && !S.hold) {             // the mark was reached: now the hardest part, doing nothing
+    const st = S.stars.find((q) => q.id === S.lessonThrow), g = S.E.find((e) => !e.dead && e.giant); if (!st) S.lessonThrow = 0; else if (g && st.phase === 'star' && S.tick - st.t0 > 30 && willHit(S, st, g)) { S.stayed = true; seen.between = true; if (P.still < 10) { S.hold = { want: 'still', key: 'g.stay', dir: -1, t0: S.tick, star: st.id, target: g.id, n: 0, q: 0 }; return; } }
+  }
   if (seen.giant && !seen.between) {
     const h = hint(S);
     const hs = h && h.star ? S.stars.find((q) => q.id === h.star) : null;
@@ -3530,7 +3591,7 @@ function holdPass(S, inp) {                             // true = the asked acti
   if (H.want === 'dir') { if (dirIndex(inp.dx, inp.dy) === H.dir) { S.hold = null; return true; } return false; }
   if (H.want === 'throw') { if (inp.th && !P.th) { S.hold = null; S.seen.throw = true; S.lesson = 'throw1'; inp.dx = inp.dy = 0; return true; } return false; }
   if (H.want === 'charge') { if (inp.th && !P.th) { S.hold = null; return true; } return false; }
-  if (H.want === 'release') { if (!inp.th) { S.hold = null; S.seen.giant = true; return true; } return false; }
+  if (H.want === 'still') { H.n++; H.q = dirIndex(inp.dx, inp.dy) < 0 ? H.q + 1 : 0; if ((H.q >= 12 && H.n >= CONFIG.hint.readMin) || H.n > 240) { S.hold = null; return true; } return false; }      // hands off the keys: that is the asked action
   if (H.want === 'carry') { if (inp.c) { S.hold = null; return true; } return false; }
   if (H.want === 'read') {                                // a fresh press, or already doing what it says (keys held from before do not count otherwise)
     H.n++; const di = dirIndex(inp.dx, inp.dy), was = H.was; H.was = { di, th: inp.th };
@@ -3609,7 +3670,7 @@ function timeScale(S) {
   return 1;
 }
 
-return { CONFIG, STAGES, DIRS, init, step, clone, hash, count, returnPath, predictHits, starView, hitsGiant, willHit, ringOf, keepOut, starSpot, rayExit, aim, aimDir, firstBlock, standSpot, bestDir, setupSpot, strongStar, hint, shown, timeScale, tierOf, nearestDir, dirIndex, inField, greatStar, greatLock, dirKeys: (f) => ({ dx: Math.sign(Math.round(DIRS[f][0] * 2)), dy: Math.sign(Math.round(DIRS[f][1] * 2)) }), dirCost, ownerPos, distSeg };
+return { CONFIG, STAGES, DIRS, needsThree, forGiant, chargeTip, init, step, clone, hash, count, returnPath, predictHits, starView, hitsGiant, willHit, ringOf, keepOut, starSpot, rayExit, aim, aimDir, firstBlock, standSpot, bestDir, setupSpot, strongStar, hint, shown, timeScale, tierOf, nearestDir, dirIndex, inField, greatStar, greatLock, dirKeys: (f) => ({ dx: Math.sign(Math.round(DIRS[f][0] * 2)), dy: Math.sign(Math.round(DIRS[f][1] * 2)) }), dirCost, ownerPos, distSeg };
 })();
 /* 03_store.js - the only place that touches localStorage. A blocked or broken store never stops the game. */
 const SAVE_KEY = 'spear-comes-home.save';
@@ -3828,7 +3889,7 @@ function F(s, x, y, o) {
 function keyWide(k, size) { if (Array.isArray(k)) return k.reduce((a, n) => a + keyWide(n, size) - 4, 4); const h = size * 1.3; return Math.max(h, Font.measure(k, { size: Math.max(10, h * 0.56) }).w + h * 0.56) + 8; }
 const ARROWS = [['→'], ['↓', '→'], ['↓'], ['↓', '←'], ['←'], ['↑', '←'], ['↑'], ['↑', '→']];      // the keys of the eight directions
 const keysOf = (key, h) => (key === 'g.face' || key === 'g.aside' ? ARROWS[h && h.dir >= 0 ? h.dir : 0] : KEYOF[key]);
-const KEYOF = { 'h.throw': 'SPACE', 'h.charge': 'SPACE', 'g.throw': 'SPACE', 'g.charge': 'SPACE', 'g.release': 'SPACE', 'h.carry': 'E', 'h.down': 'E', 'h.bell': 'SPACE' };
+const KEYOF = { 'h.throw': 'SPACE', 'h.charge': 'SPACE', 'g.throw': 'SPACE', 'g.charge': 'SPACE', 'g.release': 'SPACE', 'g.again1': 'SPACE', 'g.again2': 'SPACE', 'h.carry': 'E', 'h.down': 'E', 'h.bell': 'SPACE' };
 
 const View = (() => {
   let S = null, bellFace = 2, prev = new Map(), view = new Map(), t = 0, ms = [];
@@ -3858,7 +3919,7 @@ const View = (() => {
     const live = new Set(['hero', 'keeper']);
     for (const e of S.E) { if (e.dead) continue; live.add(e.id); const K = CONFIG.KINDS[e.kind], v = get(e.id, e.kind), [x, y] = pos(e.id, e.x, e.y, a), still = e.stun > 0 || e.awe > S.tick || (e.doom && S.stars.some((s) => s.id === e.doom)); const d = place(v, x, y, gdt, e.giant ? () => Game.fire({ n: 'giantStep', id: e.id, x: e.x, y: e.y }) : null);
       const hx = v.hx, hy = v.hy, q = Math.min(1, gdt * 9); v.hx = lerp(hx, e.hx, e.giant ? q : 1); v.hy = lerp(hy, e.hy, e.giant ? q : 1); { const L = Math.hypot(v.hx, v.hy) || 1; v.hx /= L; v.hy /= L; } v.face = Sim.nearestDir(v.hx, v.hy); v.hp = e.hp; v.hpMax = K.hp; v.ts = V.ts; v.moving = d > 0.02 && d < 20;
-      const L = lined.get('e' + e.id); v.lined = !!(L && L.full); v.filled = L ? L.n : 0; v.awe = still && !(e.stun > 0); v.stun = e.stun > 0; v.cracked = e.giant && e.hp < K.hp; v.targeted = false; if (v.noT > 0) { v.noT = Math.max(0, v.noT - gdt); v.no = 1 - v.noT / 0.6; } else v.no = 0;
+      const L = lined.get('e' + e.id); v.lined = !!(L && L.full); v.filled = L ? L.n : 0; v.gather = V.need && K.armor === 3 ? P.tier : 0; v.awe = still && !(e.stun > 0); v.stun = e.stun > 0; v.cracked = e.giant && e.hp < K.hp; v.targeted = false; if (v.noT > 0) { v.noT = Math.max(0, v.noT - gdt); v.no = 1 - v.noT / 0.6; } else v.no = 0;
       const m = anim(v, gdt, ['slam']); if (v.stun) { v.state = 'stun'; v.k = 1 - e.stun / (K.stun || 1); } else if (v.awe) { v.state = 'awe'; v.k = 0; } else if (e.state === 'wind') { v.state = 'wind'; v.k = 1 - e.st / (e.stMax || K.windT); } else if (e.state === 'heave') { v.state = 'heave'; v.k = 1 - e.st / K.heaveT; } else if (m) { v.state = 'slam'; v.k = m.t / m.d; } else if (e.state === 'aim') { v.state = 'aim'; v.k = 1 - e.st / (K.aimT || K.biteT); } else if (e.state === 'dash') { v.state = 'dash'; v.k = 0; } else if (e.state === 'rest') { v.state = 'rest'; v.k = Math.max(0, 1 - e.st / (K.restT || 60)); } else { v.state = 'walk'; v.k = 0; } }
     for (const s of S.stones) { const id = s.id; if (s.dead) continue; live.add(id); const v = get(id, 'stone'), L = lined.get('s' + id); v.x = s.x; v.y = s.y; v.age += gdt; v.lined = !!(L && L.full); v.filled = L ? L.n : 0; v.ts = V.ts; }
     for (const id of [...view.keys()]) if (!live.has(id) && !Fx.corpse(id)) view.delete(id);
@@ -3866,13 +3927,14 @@ const View = (() => {
 
   /* what the effects module is asked to draw for a hint. new Dev keys are said with pictures it already knows */
   function hintFor(h) {
+    if (h && /^g\.again/.test(h.key)) h = Object.assign({}, h, { key: 'g.charge', real: h.key });
     if (h && /^g\.(throw|charge|release)$/.test(h.key) && Game.S && !Sim.count(Game.S).hand) return null;      // no key picture over an empty hand
     if (!h || h.key === 'g.move') return null; if (h.key === 'h.safe' || h.key === 'h.round') return Object.assign({}, h, { key: 'h.between', real: h.key }); if ((h.key === 'h.dodge' || h.key === 'h.flee' || h.key === 'h.away' || h.key === 'h.go') && h.dir >= 0) return Object.assign({}, h, { key: 'g.face', real: h.key }); return h;
   }
   /* one frame of picture data. dt = real seconds, moving = the world runs */
   function update(s, a, dt, run) {
     S = s; t += run ? dt : 0; const ts = run ? Sim.timeScale(s) : 0, gdt = run ? dt * ts : 0; V.S = s; V.si = s.si; V.t = t; V.dt = dt; V.gdt = gdt; V.ts = run ? ts : 0;
-    V.paths = s.stars.map((st) => ({ star: st, p: Sim.returnPath(s, st), hits: Sim.predictHits(s, st), view: Sim.starView(s, st) })); V.aim = s.P.charge >= 0 && !s.done ? Sim.aim(s) : null;
+    V.paths = s.stars.map((st) => ({ star: st, p: Sim.returnPath(s, st), hits: Sim.predictHits(s, st), view: Sim.starView(s, st) })); V.aim = s.P.charge >= 0 && !s.done ? Sim.aim(s) : null; V.three = Sim.needsThree(s); V.need = V.three && s.P.charge >= 0 && s.P.need;
     views(a, gdt, dt); V.hint = s.done ? null : hintFor(Sim.shown(s)); if (run) Fx.update(V);
   }
   function scenery(si, dt) { S = null; t += dt; view.clear(); V.S = null; V.si = si; V.t = t; V.dt = dt; V.gdt = dt; V.ts = 1; V.paths = []; V.aim = null; V.hint = null; V.guideBox = null; Fx.update(V); }
@@ -3892,7 +3954,7 @@ const View = (() => {
   function layer(fn) { const c = Canvas.ctx; c.save(); try { fn(); } catch (e) { Game.oops(e); } c.restore(); }
   /* a giant is a hundred shapes: its picture is kept and redrawn 30 times a second (at once when its state changes), the place still moves every frame */
   function giant(v) {
-    const c = Canvas.ctx, k = Canvas.scale, b = Art.sizes.box[v.kind], w = Math.ceil(b[0] * 2.3 * k), h = Math.ceil(b[1] * 2.1 * k), ox = w >> 1, oy = Math.round(h * 0.78), key = v.state + v.lined + v.filled + v.cracked + (v.no > 0) + w; let s = v.sprite;
+    const c = Canvas.ctx, k = Canvas.scale, b = Art.sizes.box[v.kind], w = Math.ceil(b[0] * 2.3 * k), h = Math.ceil(b[1] * 2.1 * k), ox = w >> 1, oy = Math.round(h * 0.78), key = v.state + v.lined + v.filled + 'g' + (v.gather | 0) + v.cracked + (v.no > 0) + w; let s = v.sprite;
     if (!s) s = v.sprite = { cv: document.createElement('canvas'), key: '', t: -1 }; if (s.key !== key || v.age - s.t >= 1 / 45 || v.age < s.t || v.k < s.k) {
       if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; s.g = s.cv.getContext('2d'); } const g = s.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(k, 0, 0, k, ox - v.x * k, oy - v.y * k); Art.giant(g, v); s.key = key; s.t = v.age; s.k = v.k;
     }
@@ -3974,7 +4036,7 @@ const Guide = (() => {
   const cache = new Map(), wrap = (key, h) => { const kn = keysOf(key, h), id = Lang.cur + key + (Array.isArray(kn) ? kn.join('') : ''); let r = cache.get(id); if (!r) { const kw = (z) => (kn ? keyWide(kn, z) : 0); let size = SZ, l = Font.wrap(T(key), MAXW, { size, keyW: kw(size) }); if (l.length > 2) { size = 18; l = Font.wrap(T(key), 548, { size, keyW: kw(size) }); } r = { l, size, kw: kw(size) }; cache.set(id, r); } return r; };
   const secs = (key) => { const s = T(key), n = s.length / (Lang.cur === 'en' ? 2.3 : 1); return Math.max(3, Math.min(7.5, 1.8 + n * 0.115)); };
   function boxes(S, h) {                                 // what the band must not cover
-    const V = View.V, r = [], P = V.views.get('hero') || S.P, C = V.views.get('keeper'); r.push([P.x - 34, P.y - 112, P.x + 34, P.y + 20]); if (C && !C.carry) r.push([C.x - 30, C.y - 74, C.x + 30, C.y + 16]);
+    const V = View.V, r = [], P = V.views.get('hero') || S.P, C = V.views.get('keeper'); if (S.P.charge >= 0) { const b = V.powBox; r.push(b && b[1] > P.y ? [P.x - 66, P.y - 80, P.x + 66, P.y + 150] : [P.x - 66, P.y - 200, P.x + 66, P.y + 20]); } else r.push([P.x - 34, P.y - 112, P.x + 34, P.y + 20]); if (C && !C.carry) r.push([C.x - 30, C.y - 74, C.x + 30, C.y + 16]);
     if (h && h.spot) r.push([h.spot.x - 42, h.spot.y - 110, h.spot.x + 42, h.spot.y + 24]); if (h && h.target && h.target !== 'c') { const e = V.views.get(h.target); if (e) { const b = Art.sizes.box[e.kind] || [40, 40]; r.push([e.x - b[0] / 2, e.y - b[1], e.x + b[0] / 2, e.y + 12]); } }
     if (h && h.dir >= 0) { const d = DIRS[h.dir]; r.push([P.x + d[0] * 62 - 20, P.y + d[1] * 62 - 28, P.x + d[0] * 62 + 20, P.y + d[1] * 62 + 12]); }
     for (const e of V.views.values()) if (Art.sizes.giants.includes(e.kind) && !(h && h.target === e.id)) { const b = Art.sizes.box[e.kind]; r.push([e.x - b[0] / 2, e.y - b[1], e.x + b[0] / 2, e.y + 10]); }
